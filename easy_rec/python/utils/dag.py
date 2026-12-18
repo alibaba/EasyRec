@@ -1,7 +1,6 @@
 import logging
 from collections import OrderedDict
 from collections import defaultdict
-from copy import copy
 from copy import deepcopy
 
 
@@ -68,18 +67,18 @@ class DAG(object):
 
   def rename_edges(self, old_task_name, new_task_name, graph=None):
     """Change references to a task in existing edges."""
-    if not graph:
+    if graph is None:
       graph = self.graph
-    for node, edges in graph.items():
+    if old_task_name == new_task_name or old_task_name not in graph:
+      return
+    if new_task_name in graph:
+      raise KeyError('node %s already exists' % new_task_name)
 
-      if node == old_task_name:
-        graph[new_task_name] = copy(edges)
-        del graph[old_task_name]
-
-      else:
-        if old_task_name in edges:
-          edges.remove(old_task_name)
-          edges.add(new_task_name)
+    graph[new_task_name] = graph.pop(old_task_name)
+    for edges in graph.values():
+      if old_task_name in edges:
+        edges.remove(old_task_name)
+        edges.add(new_task_name)
 
   def predecessors(self, node, graph=None):
     """Returns a list of all predecessors of the given node."""
